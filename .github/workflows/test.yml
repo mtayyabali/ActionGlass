@@ -1,0 +1,32 @@
+name: Test
+
+# Linux only: on private repositories macOS runners use the free minutes ten times as fast.
+# The app itself is built, signed and released from a Mac with scripts/release.sh.
+on:
+  push:
+    branches: [main]
+    paths: ["Sources/ActionGlassCore/**", "Tests/**", "Package.swift", ".github/workflows/test.yml"]
+  pull_request:
+    paths: ["Sources/ActionGlassCore/**", "Tests/**", "Package.swift", ".github/workflows/test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core tests
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+      - name: Build
+        run: swift build --build-tests
+      - name: Test
+        run: swift test --skip-build
