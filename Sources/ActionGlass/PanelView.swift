@@ -176,8 +176,10 @@ private struct FilterBar: View {
                     withAnimation(.snappy(duration: 0.2)) { selection = option }
                 } label: {
                     Text(number > 0 ? "\(option.rawValue) \(number)" : option.rawValue)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .font(.callout.weight(isOn ? .semibold : .regular))
+                        .monospacedDigit()
+                        .fixedSize() // long labels take the room they need; the others share the rest
+                        .padding(.horizontal, 10)
                         .foregroundStyle(isOn ? .white : .primary)
                         .frame(maxWidth: .infinity, minHeight: 26)
                         .background {
