@@ -55,15 +55,7 @@ struct PanelView: View {
         VStack(spacing: 0) {
             VStack(spacing: 10) {
                 header(runs)
-                Picker("Show", selection: $filter) {
-                    ForEach(PanelFilter.allCases) { option in
-                        let count = option == .all ? 0 : runs.count { option.includes($0.phase) }
-                        Text(count > 0 ? "\(option.rawValue) \(count)" : option.rawValue).tag(option)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.large)
+                FilterBar(selection: $filter) { option in option == .all ? 0 : runs.count { option.includes($0.phase) } }
                 banners
             }
             .padding(14)
@@ -167,6 +159,38 @@ struct PanelView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, minHeight: 90)
+    }
+}
+
+/// The system segmented picker can lay itself out wider than the panel when a count changes.
+private struct FilterBar: View {
+    @Binding var selection: PanelFilter
+    let count: (PanelFilter) -> Int
+    @Namespace private var space
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(PanelFilter.allCases) { option in
+                let number = count(option), isOn = option == selection
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) { selection = option }
+                } label: {
+                    Text(number > 0 ? "\(option.rawValue) \(number)" : option.rawValue)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(isOn ? .white : .primary)
+                        .frame(maxWidth: .infinity, minHeight: 26)
+                        .background {
+                            if isOn { Capsule().fill(.tint).matchedGeometryEffect(id: "selection", in: space) }
+                        }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(.primary.opacity(0.1), in: .capsule)
     }
 }
 

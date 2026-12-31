@@ -20,6 +20,7 @@ final class StatusController: NSObject {
     private var phase = 0.0
     private var shown: (icon: IconState, badge: Bool) = (.idle, false)
     private var lastRender = Date.distantPast
+    private var autoClosed = Date.distantPast
     private var outsideClicks: Any?
     private var contentHeight: CGFloat = 200
     var openSettings: () -> Void = {}
@@ -164,7 +165,18 @@ final class StatusController: NSObject {
         if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true { showMenu() } else { toggle() }
     }
 
-    func toggle() { panel.isVisible ? close() : open() }
+    func toggle() {
+        if panel.isVisible { return close() }
+        // A click on the icon can first close the panel as a click elsewhere. It must not open it again.
+        if Date().timeIntervalSince(autoClosed) < 0.3 { return }
+        open()
+    }
+
+    private func autoClose() {
+        guard panel.isVisible else { return }
+        close()
+        autoClosed = Date()
+    }
 
     func open() {
         applyLook()
@@ -177,7 +189,7 @@ final class StatusController: NSObject {
                 guard let self else { return }
                 // A click on our own icon is handled by `clicked`. Closing here too would reopen the panel.
                 if let frame = self.item.button?.window?.frame, frame.contains(NSEvent.mouseLocation) { return }
-                self.close()
+                self.autoClose()
             }
         }
     }
@@ -193,7 +205,7 @@ final class StatusController: NSObject {
 
     @objc private func closeFromNotification(_ note: Notification) {
         let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-        if app?.processIdentifier != ProcessInfo.processInfo.processIdentifier { close() }
+        if app?.processIdentifier != ProcessInfo.processInfo.processIdentifier { autoClose() }
     }
 
     private func applyLook() {
@@ -205,7 +217,12 @@ final class StatusController: NSObject {
     private func resize(to height: CGFloat) {
         guard abs(height - contentHeight) > 0.5 else { return }
         contentHeight = height
-        if panel.isVisible { place() }
+        // SwiftUI reports this from inside a layout pass. Resizing the window there leaves it with a wrong
+        // frame, partly above the screen, so wait for the pass to end.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.panel.isVisible else { return }
+            self.place()
+        }
     }
 
     private func place() {
