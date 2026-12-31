@@ -132,7 +132,7 @@ final class StatusController: NSObject {
         let tip = summary + (lead.map { "\n\($0.repo) · \($0.workflow)" } ?? "")
         if button.toolTip != tip { button.toolTip = tip; button.setAccessibilityLabel(summary) }
 
-        schedule(icon.isAnimated ? (prefs.animateIcon ? 0.125 : 1) : 15)
+        schedule(icon.isAnimated ? (prefs.animateIcon ? 0.25 : 1) : 15)
     }
 
     private func drawIcon() {
